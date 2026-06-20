@@ -1,0 +1,53 @@
+// ============================================================
+// Prisma Schema — Onboarding API
+// Mulher Mais Segura — Central Tenant Registry
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Tenant ──────────────────────────────────────────────────────────────────
+// Representa uma implantação do sistema em uma cidade/governo.
+// O código (ex: SP, RJ) é o identificador que o app usa para descoberta.
+model Tenant {
+  id          String   @id @default(cuid())
+  code        String   @unique           // Identificador curto: SP, RJ, CURITIBA
+  name        String                     // Nome exibido: "São Paulo"
+  state       String                     // UF: SP, RJ, PR
+  apiUrl      String                     // https://api.sp.mulhermaisgura.gov.br
+  adminUrl    String?                    // https://admin.sp.mulhermaisgura.gov.br
+  isActive    Boolean  @default(true)
+  minAppVersion String @default("1.0.0") // Versão mínima do app aceita
+  features    Json     @default("[]")    // ["facial_recognition", "panic_button"]
+  contactEmail String?
+  notes       String?
+  lastSeenAt  DateTime?                  // Preenchido quando a cidade faz health check
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("tenants")
+}
+
+// ─── AdminUser ────────────────────────────────────────────────────────────────
+// Usuário do painel de gerenciamento do Onboarding API.
+// Apenas SUPER_ADMIN deste sistema central — não tem relação com os admins
+// dos tenants individuais.
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("admin_users")
+}
